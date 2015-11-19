@@ -5,7 +5,7 @@ Version:        3.10.1
 %if "%{?enable_native_atlas}" != "0"
 %define dist .native
 %endif
-Release:        7%{?dist}
+Release:        10%{?dist}
 Summary:        Automatically Tuned Linear Algebra Software
 
 Group:          System Environment/Libraries
@@ -40,6 +40,17 @@ Patch4:		atlas-throttling.patch
 Patch5:		atlas-shared_libraries.patch
 
 Patch6:		atlas-affinity.patch
+
+Patch7:		atlas-aarch64port.patch
+Patch8:		atlas-genparse.patch
+
+# ppc64le patches
+Patch95:	initialize_malloc_memory.invtrsm.wms.oct23.patch
+Patch96:	xlf.command.not.found.patch
+Patch98:	getdoublearr.stripwhite.patch
+Patch99:	ppc64le-remove-vsx.patch
+Patch100:	ppc64le-abiv2.patch
+Patch110:	p8-mem-barrier.patch
 
 BuildRoot:      %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
@@ -314,6 +325,10 @@ ix86 architecture.
 %patch6 -p1 -b .affinity
 %endif
 #%patch6 -p1 -b .m32
+%ifarch aarch64
+%patch7 -p1 -b .aarch64
+%endif
+%patch8 -p1 -b .genparse
 cp %{SOURCE1} CONFIG/ARCHS/
 #cp %{SOURCE2} CONFIG/ARCHS/
 cp %{SOURCE3} doc
@@ -324,6 +339,15 @@ cp %{SOURCE12} CONFIG/ARCHS/
 cp %{SOURCE14} CONFIG/ARCHS/
 #cp %{SOURCE8} CONFIG/ARCHS/
 #cp %{SOURCE9} CONFIG/ARCHS/
+
+%ifarch ppc64le
+%patch99 -p2
+%patch98 -p2
+%patch96 -p2
+%patch95 -p2
+%patch100 -p2
+%patch110 -p1
+%endif
 
 %build
 
@@ -419,6 +443,14 @@ for type in %{types}; do
 	sed -i 's#-m64#-m32#g' Make.inc
 %endif
 
+%ifarch ppc64le
+	sed -i 's#-mvsx##g' Make.inc
+	sed -i 's#-DATL_VSX##g' Make.inc
+	sed -i 's#-DATL_AltiVec##g' Make.inc
+	sed -i 's#-maltivec##g' Make.inc
+	sed -i 's#ARCH =.*#ARCH = POWER464#' Make.inc
+%endif
+
 %endif
 	make build
 	cd lib
@@ -456,7 +488,7 @@ mkdir -p %{buildroot}%{_includedir}/atlas
 
 
 %check
-%ifnarch s390
+%ifnarch s390 aarch64
 for type in %{types}; do
 	pushd %{_arch}_${type}
 	make check ptcheck
@@ -753,6 +785,18 @@ fi
 %endif
 
 %changelog
+* Thu Oct 23 2014 Jaromir Capik <jcapik@redhat.com> - 3.10.1-10
+- patching for Power8 to pass performance tunings and tests on P8 builders
+- re-enabling tests on ppc64le
+- Resolves: rhbz#1125475
+
+* Sun Sep 07 2014 Frantisek Kluknavsky <fkluknav@redhat.com> - 3.10.1-9
+- ppcle patches (conflicting patches modified)
+- tests on ppcle disabled to shorten build time and fit into 24 hour limit
+- resolves bug 1125475
+- aarch64 patches
+- Resolves: rhbz#1061956
+
 * Fri Feb 28 2014 Frantisek Kluknavsky <fkluknav@redhat.com> - 3.10.1-7
 - change x86_64 archdef to P4, prefetch instruction from hammer is illegal on some pentium 4
 - add -fstack-protector-strong to flags
@@ -761,6 +805,12 @@ fi
 * Thu Feb 20 2014 Frantisek Kluknavsky <fkluknav@redhat.com> - 3.10.1-6
 - use upstream archdef for s390x 64-bit
 - Resolves: rhbz#804763
+
+* Wed Feb 5 2014 Brendan Conoboy <blc@redhat.com> - 3.10.1-5.2
+- Temporarily make %check failures non-fatal.
+
+* Wed Feb 5 2014 Brendan Conoboy <blc@redhat.com> - 3.10.1-5.1
+- Add Mark Salter's initial aarch64 port.
 
 * Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 3.10.1-5
 - Mass rebuild 2014-01-24
