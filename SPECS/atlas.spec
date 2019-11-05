@@ -5,7 +5,7 @@ Version:        3.10.3
 %if "%{?enable_native_atlas}" != "0"
 %define dist .native
 %endif
-Release:        6%{?dist}
+Release:        7%{?dist}
 Summary:        Automatically Tuned Linear Algebra Software
 
 Group:          System Environment/Libraries
@@ -15,8 +15,8 @@ Source0:        http://downloads.sourceforge.net/math-atlas/%{name}%{version}.ta
 Source1:        PPRO32.tgz
 #Source2:        K7323DNow.tgz
 Source3:        README.dist
-#Source4:        USII64.tgz                                              
-#Source5:        USII32.tgz                                              
+#Source4:        USII64.tgz
+#Source5:        USII32.tgz
 #Source6:        IBMz1032.tgz
 #Source7:        IBMz1064.tgz
 #Source8:        IBMz19632.tgz
@@ -31,7 +31,6 @@ Source14: 	ARMv732NEON.tar.bz2
 Source15: 	IBMz1264.tar.bz2
 Source16:	ARMa732.tar.bz2
 
-Patch2:		atlas-fedora-arm.patch
 # Properly pass -melf_* to the linker with -Wl, fixes FTBFS bug 817552
 # https://sourceforge.net/tracker/?func=detail&atid=379484&aid=3555789&group_id=23725
 Patch3:		atlas-melf.patch
@@ -40,11 +39,13 @@ Patch4:		atlas-throttling.patch
 #credits Lukas Slebodnik
 Patch5:		atlas-shared_libraries.patch
 
-Patch7:		atlas-aarch64port.patch
 Patch8:		atlas-genparse.patch
 
 # Unbundle LAPACK (BZ #1181369)
 Patch9:		atlas.3.10.1-unbundle.patch
+
+# Atlas getri patch (covscan)
+Patch10:		atlas-getri.patch
 
 BuildRequires:  gcc-gfortran, lapack-static, gcc
 
@@ -370,6 +371,7 @@ CPUs. The base ATLAS builds for the ppc64 architecture are made for the Power 5 
 %endif
 %patch8 -p1 -b .genparse
 %patch9 -p1 -b .unbundle
+%patch10 -p1 -b .getri
 
 cp %{SOURCE1} CONFIG/ARCHS/
 #cp %{SOURCE2} CONFIG/ARCHS/
@@ -820,6 +822,10 @@ fi
 %endif
 
 %changelog
+* Mon Jun 10 2019 Jakub Martisko <jamartis@redhat.com> - 3.10.3-7
+* Fix covscan related issues (getri function)
+Related: #1602445
+
 * Mon Dec 17 2018 Jakub Martisko <jamartis@redhat.com> - 3.10.3-6
 * Pass all required compiler/linker flags
 - use annobin plugin
