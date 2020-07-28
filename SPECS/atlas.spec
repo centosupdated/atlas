@@ -5,7 +5,7 @@ Version:        3.10.3
 %if "%{?enable_native_atlas}" != "0"
 %define dist .native
 %endif
-Release:        7%{?dist}
+Release:        8%{?dist}
 Summary:        Automatically Tuned Linear Algebra Software
 
 Group:          System Environment/Libraries
@@ -31,6 +31,11 @@ Source14: 	ARMv732NEON.tar.bz2
 Source15: 	IBMz1264.tar.bz2
 Source16:	ARMa732.tar.bz2
 
+#provided by IBM (3.10.3-8)
+Source17: IBMz1364VXZ.tar.bz2
+Source18: IBMz1464VXZ2.tar.bz2
+Source19: IBMz1564VXZ2.tar.bz2
+
 # Properly pass -melf_* to the linker with -Wl, fixes FTBFS bug 817552
 # https://sourceforge.net/tracker/?func=detail&atid=379484&aid=3555789&group_id=23725
 Patch3:		atlas-melf.patch
@@ -47,7 +52,18 @@ Patch9:		atlas.3.10.1-unbundle.patch
 # Atlas getri patch (covscan)
 Patch10:		atlas-getri.patch
 
-BuildRequires:  gcc-gfortran, lapack-static, gcc
+# Atlas patches dealing with z{13,14,15} support and crosscompilation provided by IBM
+Patch11: 0001-Avoid-c99-standard-compiler.patch
+Patch12: 0002-Fix-rpath-link-command-line-options.patch
+Patch13: 0003-Fix-SIMD-support-on-IBM-z13.patch
+Patch14: 0004-Read-L1-data-cache-size-from-sysconf-if-possible.patch
+Patch15: 0005-Optimizations-for-IBM-z13.patch
+Patch16: 0006-Add-IBM-z14-support.patch
+Patch17: 0007-Enable-cross-compile.patch
+Patch18: 0008-Add-IBM-z15-support.patch
+
+
+BuildRequires:  gcc-gfortran, lapack-static, gcc, lapack-devel
 
 %ifarch x86_64
 Obsoletes:      atlas-sse3 < 3.10.3-1
@@ -61,8 +77,8 @@ Obsoletes:      atlas-sse3 < 3.10.3-1
 %endif
 
 %ifarch s390 s390x
-#Obsoletes:      atlas-z10 < 3.10
-#Obsoletes:      atlas-z196 < 3.10
+Obsoletes:      atlas-z10 < 3.10.3-8
+Obsoletes:      atlas-z196 < 3.10.3-8
 %endif
 
 
@@ -100,6 +116,13 @@ Obsoletes:      atlas-sse-devel < 3.10.3-1
 Obsoletes:      atlas-sse2-devel < 3.10.3-1
 Obsoletes:      atlas-sse3-devel < 3.10.3-1
 %endif
+
+
+%ifarch s390 s390x
+Obsoletes:      atlas-z10-devel < 3.10.3-8
+Obsoletes:      atlas-z196-devel < 3.10.3-8
+%endif
+
 %description devel
 This package contains headers for development with ATLAS
 (Automatically Tuned Linear Algebra Software).
@@ -121,6 +144,11 @@ Obsoletes:      atlas-sse-static < 3.10.3-1
 Obsoletes:      atlas-sse2-static < 3.10.3-1
 Obsoletes:      atlas-sse3-static < 3.10.3-1
 %endif
+
+%ifarch s390 s390x
+Obsoletes:      atlas-z10-static < 3.10.3-8
+Obsoletes:      atlas-z196-static < 3.10.3-8
+%endif
 %description static
 This package contains static version of ATLAS (Automatically Tuned
 Linear Algebra Software).
@@ -133,8 +161,6 @@ Linear Algebra Software).
 #
 %ifarch x86_64
 %define types base corei2 
-#corei4
-# sse3
 
 %package corei2-static
 Summary:        ATLAS libraries for Corei2 (Ivy/Sandy bridge) CPUs
@@ -169,114 +195,49 @@ optimizations for the corei2 (Ivy/Sandy bridge) CPUs.
 %endif
 
 %ifarch %{ix86}
-%define types base 
-#corei1
-
-#%package corei1
-#Summary:        ATLAS libraries for Corei1 (Nehalem/Westmere) CPUs
-#Group:          System Environment/Libraries
-
-#%description corei1
-#This package contains ATLAS (Automatically Tuned Linear Algebra Software)
-#shared libraries compiled with optimizations for the Corei1 (Nehalem/Westmere) CPUs. 
-#The base ATLAS builds for the ix86 architecture are made for PIII CPUs.
-
-#%package corei1-devel
-#Summary:        Development libraries for ATLAS for Corei1 (Nehalem/Westmere) CPUs
-#Group:          Development/Libraries
-#Requires:       %{name}-corei1 = %{version}-%{release}
-#Obsoletes:	%name-header <= %version-%release
-#Requires(posttrans):	chkconfig
-#Requires(postun):	chkconfig
-
-#%description corei1-devel
-#This package contains shared and static versions of the ATLAS
-#(Automatically Tuned Linear Algebra Software) libraries compiled with
-#optimizations for the corei1 (Nehalem/Westmere) CPUs.
-
-#%package corei1-static
-#Summary:        Static libraries for ATLAS for Corei1 (/Nehalem/Westmere) CPUs
-#Group:          Development/Libraries
-#Requires:       %{name}-corei1-devel = %{version}-%{release}
-#Requires(posttrans):	chkconfig
-#Requires(postun):	chkconfig
-
-#%description corei1-static
-#This package contains the ATLAS (Automatically Tuned Linear Algebra
-#Software) static libraries compiled with optimizations for the Corei1 (Nehalem/Westemere)
-#CPUs. The base ATLAS builds for the ix86 architecture are made for the PIII CPUs.
+%define types base
 
 %endif
 
 %ifarch s390 s390x
-%define types base z196 z10
+%define types base z14
 
-%package z196
-Summary:        ATLAS libraries for z196
+#z14
+
+%package z14
+Summary:        ATLAS libraries for z14
 Group:          System Environment/Libraries
 
-%description z196
-This package contains the ATLAS (Automatically Tuned Linear Algebra
-Software) libraries compiled with optimizations for the z196.
+%description z14
+This package contains ATLAS (Automatically Tuned Linear Algebra Software)
+shared libraries compiled with optimizations for the z14 CPUs.
 
-%package z196-devel
-Summary:        Development libraries for ATLAS for z196
+%package z14-devel
+Summary:        Development libraries for ATLAS for z14
 Group:          Development/Libraries
-Requires:       %{name}-z196 = %{version}-%{release}
-Obsoletes:	%name-z196-header <= %version-%release
-Requires(posttrans):	chkconfig
-Requires(postun):	chkconfig
-
-%description z196-devel
-This package contains headers and shared versions of the ATLAS
-(Automatically Tuned Linear Algebra Software) libraries compiled with
-optimizations for the z196 architecture.
-
-%package z196-static
-Summary:        Static libraries for ATLAS
-Group:          Development/Libraries
-Requires:       %{name}-z196-devel = %{version}-%{release}
-Requires(posttrans):	chkconfig
-Requires(postun):	chkconfig
-
-%description z196-static
-This package contains static version of ATLAS (Automatically Tuned
-Linear Algebra Software) for the z196 architecture.
-
-
-%package z10
-Summary:        ATLAS libraries for z10
-Group:          System Environment/Libraries
-
-%description z10
-This package contains the ATLAS (Automatically Tuned Linear Algebra
-Software) libraries compiled with optimizations for the z10.
-
-%package z10-devel
-Summary:        Development libraries for ATLAS for z10
-Group:          Development/Libraries
-Requires:       %{name}-z10 = %{version}-%{release}
+Requires:       %{name}-z14 = %{version}-%{release}
 Obsoletes:	%name-header <= %version-%release
 Requires(posttrans):	chkconfig
 Requires(postun):	chkconfig
 
-%description z10-devel
-This package contains headers and shared versions of the ATLAS
+%description z14-devel
+This package contains shared and static versions of the ATLAS
 (Automatically Tuned Linear Algebra Software) libraries compiled with
-optimizations for the z10 architecture.
+optimizations for the z14 CPUs.
 
-%package z10-static
-Summary:        Static libraries for ATLAS
+%package z14-static
+Summary:        Static libraries for ATLAS for z14
 Group:          Development/Libraries
-Requires:       %{name}-devel = %{version}-%{release}
+Requires:       %{name}-z14-devel = %{version}-%{release}
 Requires(posttrans):	chkconfig
 Requires(postun):	chkconfig
 
-%description z10-static
-This package contains static version of ATLAS (Automatically Tuned
-Linear Algebra Software) for the z10 architecture.
+%description z14-static
+This package contains the ATLAS (Automatically Tuned Linear Algebra
+Software) static libraries compiled with optimizations for the z14
+CPUs.
 
-
+#z15
 %endif
 
 
@@ -356,7 +317,6 @@ CPUs. The base ATLAS builds for the ppc64 architecture are made for the Power 5 
 %endif
 
 %prep
-#cat /proc/cpuinfo
 %setup -q -n ATLAS
 #patch0 -p0 -b .shared
 #arm patch not applicable, probably not needed
@@ -373,6 +333,19 @@ CPUs. The base ATLAS builds for the ppc64 architecture are made for the Power 5 
 %patch9 -p1 -b .unbundle
 %patch10 -p1 -b .getri
 
+#IBM patches
+%ifarch s390x s390
+%patch11 -p1
+%patch12 -p1
+%patch13 -p1
+%patch14 -p1
+%patch15 -p1
+%patch16 -p1
+%patch17 -p1
+#As of rhel 8.3, z15 is not supported by the gcc
+#%patch18 -p1
+%endif
+
 cp %{SOURCE1} CONFIG/ARCHS/
 #cp %{SOURCE2} CONFIG/ARCHS/
 cp %{SOURCE3} doc
@@ -382,6 +355,13 @@ cp %{SOURCE13} CONFIG/ARCHS/
 cp %{SOURCE14} CONFIG/ARCHS/
 cp %{SOURCE15} CONFIG/ARCHS/
 cp %{SOURCE16} CONFIG/ARCHS/
+#z13
+cp %{SOURCE17} CONFIG/ARCHS/
+#z14
+cp %{SOURCE18} CONFIG/ARCHS/
+#z15
+cp %{SOURCE19} CONFIG/ARCHS/
+
 #cp %{SOURCE8} CONFIG/ARCHS/
 #cp %{SOURCE9} CONFIG/ARCHS/
 
@@ -400,7 +380,7 @@ mkdir lapacklib
 cd lapacklib
 ar x %{_libdir}/liblapack_pic.a
 # Remove functions that have ATLAS implementations
-rm -f cgelqf.o cgels.o cgeqlf.o cgeqrf.o cgerqf.o cgesv.o cgetrf.o cgetri.o cgetrs.o clarfb.o clarft.o clauum.o cposv.o cpotrf.o cpotri.o cpotrs.o ctrtri.o dgelqf.o dgels.o dgeqlf.o dgeqrf.o dgerqf.o dgesv.o dgetrf.o dgetri.o dgetrs.o dlamch.o dlarfb.o dlarft.o dlauum.o dposv.o dpotrf.o dpotri.o dpotrs.o dtrtri.o ieeeck.o ilaenv.o lsame.o sgelqf.o sgels.o sgeqlf.o sgeqrf.o sgerqf.o sgesv.o sgetrf.o sgetri.o sgetrs.o slamch.o slarfb.o slarft.o slauum.o sposv.o spotrf.o spotri.o spotrs.o strtri.o xerbla.o zgelqf.o zgels.o zgeqlf.o zgeqrf.o zgerqf.o zgesv.o zgetrf.o zgetri.o zgetrs.o zlarfb.o zlarft.o zlauum.o zposv.o zpotrf.o zpotri.o zpotrs.o ztrtri.o 
+rm -f cgelqf.o cgels.o cgeqlf.o cgeqrf.o cgerqf.o cgesv.o cgetrf.o cgetri.o cgetrs.o clarfb.o clarft.o clauum.o cposv.o cpotrf.o cpotri.o cpotrs.o ctrtri.o dgelqf.o dgels.o dgeqlf.o dgeqrf.o dgerqf.o dgesv.o dgetrf.o dgetri.o dgetrs.o dlamch.o dlarfb.o dlarft.o dlauum.o dposv.o dpotrf.o dpotri.o dpotrs.o dtrtri.o ieeeck.o ilaenv.o lsame.o sgelqf.o sgels.o sgeqlf.o sgeqrf.o sgerqf.o sgesv.o sgetrf.o sgetri.o sgetrs.o slamch.o slarfb.o slarft.o slauum.o sposv.o spotrf.o spotri.o spotrs.o strtri.o xerbla.o zgelqf.o zgels.o zgeqlf.o zgeqrf.o zgerqf.o zgesv.o zgetrf.o zgetri.o zgetrs.o zlarfb.o zlarft.o zlauum.o zposv.o zpotrf.o zpotri.o zpotrs.o ztrtri.o
 # Create new library
 ar rcs ../liblapack_pic_pruned.a *.o
 cd ..
@@ -420,9 +400,9 @@ p=$(pwd)
 %define threads_option "-t 2"
 
 #Target architectures for the 'base' versions
-%ifarch s390x 
+%ifarch s390x
 %define flags %{nil}
-%define base_options "-A IBMz9 -V 1"
+%define base_options "-A IBMz13 -V 8 -Si archdef 2"
 %endif
 
 %ifarch x86_64
@@ -467,10 +447,11 @@ p=$(pwd)
 %endif
 
 for type in %{types}; do
+
 	if [ "$type" = "base" ]; then
 		libname=atlas
 		arg_options=%{base_options}
-		thread_options=%{threads_option} 
+		thread_options=%{threads_option}
 		%define pr_base %(echo $((%{__isa_bits}+0)))
 	else
 		libname=atlas-${type}
@@ -481,12 +462,15 @@ for type in %{types}; do
 		elif [ "$type" = "corei1" ]; then
 			arg_options="-A Corei1 -V 896"
 			%define pr_corei1 %(echo $((%{__isa_bits}+2)))
-		elif [ "$type" = "z10" ]; then
-			arg_options="-A IBMz10 -V 1"
-			%define pr_z10 %(echo $((%{__isa_bits}+2)))
-		elif [ "$type" = "z196" ]; then
-			arg_options="-A IBMz196 -V 1"
-			%define pr_z196 %(echo $((%{__isa_bits}+4)))
+		elif [ "$type" = "z14" ]; then
+			thread_options="-t 4"
+			arg_options="-A IBMz14 -V 4 -Si archdef 2"
+			%define pr_z14 %(echo $((%{__isa_bits}+2)))
+		#gcc in rhel 8.3 does not support z15, z15 subpackage is thus not being build/shipped
+		elif [ "$type" = "z15" ]; then
+			thread_options="-t 0"
+			arg_options="-A IBMz15 -V 4 -Si archdef 2"
+			%define pr_z15 %(echo $((%{__isa_bits}+4)))
 		elif [ "$type" = "power7" ]; then
 			thread_options="-t 4"
 			arg_options="-A POWER7 -V 1"
@@ -497,12 +481,13 @@ for type in %{types}; do
 			%define pr_power8 %(echo $((%{__isa_bits}+4)))
 		fi
 	fi
+
 	mkdir -p %{_arch}_${type}
 	pushd %{_arch}_${type}
-	../configure  %{mode} $thread_options $arg_options -D c -DWALL -Fa alg '%{flags} -D_FORTIFY_SOURCE=2 -g -Wa,--noexecstack,--generate-missing-build-notes=yes -fstack-protector-strong -fstack-clash-protection -fPIC -fplugin=annobin -Wl,-z,now'\
+	../configure  %{mode} $thread_options $arg_options -D c -DWALL -F xc ' '  -Fa alg '%{flags} -D_FORTIFY_SOURCE=2 -g -Wa,--noexecstack,--generate-missing-build-notes=yes -fstack-protector-strong -fstack-clash-protection -fPIC -fplugin=annobin -Wl,-z,now'\
 	--prefix=%{buildroot}%{_prefix}			\
 	--incdir=%{buildroot}%{_includedir}		\
-	--libdir=%{buildroot}%{_libdir}/${libname}	
+	--libdir=%{buildroot}%{_libdir}/${libname}
 	#--with-netlib-lapack-tarfile=%{SOURCE10}
 
 	#matches both SLAPACK and SSLAPACK
@@ -526,7 +511,7 @@ for type in %{types}; do
 	popd
 done
 
-%install 	
+%install
 for type in %{types}; do
 	pushd %{_arch}_${type}
 	make DESTDIR=%{buildroot} install
@@ -567,20 +552,18 @@ mkdir -p %{buildroot}%{_includedir}/atlas
 
 
 %check
-# Run make check but don't fail the build on these arches
-#%ifarch s390 aarch64 ppc64
-#for type in %{types}; do
-#	pushd %{_arch}_${type}
-#	make check ptcheck  
-#	popd
-#done
-#%else
+# Run the check only for the z13. z14/z15 may fail due to illegal instrucitons...
 for type in %{types}; do
-	pushd %{_arch}_${type}
-	make check ptcheck 
-	popd
+	if [ "$type" = "z14" ] || [ "$type" = "z15" ]; then
+	# skip the tests (may fail due to illegal instructions).
+		echo "Skipping tests for the $type subpackage"
+	else
+		pushd %{_arch}_${type}
+		make check ptcheck
+		popd
+	fi
+	
 done
-#%endif
 
 %post -p /sbin/ldconfig
 
@@ -632,31 +615,19 @@ fi
 
 %ifarch s390 s390x
 
-	%post -n atlas-z10 -p /sbin/ldconfig
+	%post -n atlas-z14 -p /sbin/ldconfig
 
-	%postun -n atlas-z10 -p /sbin/ldconfig
+	%postun -n atlas-z14 -p /sbin/ldconfig
 
-	%posttrans z10-devel
+	%posttrans z14-devel
 		/usr/sbin/alternatives	--install %{_includedir}/atlas atlas-inc 	\
-			%{_includedir}/atlas-%{_arch}-z10  %{pr_z10}
+			%{_includedir}/atlas-%{_arch}-z14  %{pr_z14}
 
-	%postun z10-devel
+	%postun z14-devel
 	if [ $1 -ge 0 ] ; then
-		/usr/sbin/alternatives --remove atlas-inc %{_includedir}/atlas-%{_arch}-z10
+		/usr/sbin/alternatives --remove atlas-inc %{_includedir}/atlas-%{_arch}-z14
 	fi
-	
-	%post -n atlas-z196 -p /sbin/ldconfig
 
-	%postun -n atlas-z196 -p /sbin/ldconfig
-
-	%posttrans z196-devel
-		/usr/sbin/alternatives	--install %{_includedir}/atlas atlas-inc 	\
-			%{_includedir}/atlas-%{_arch}-z196  %{pr_z196}
-
-	%postun z196-devel
-	if [ $1 -ge 0 ] ; then
-		/usr/sbin/alternatives --remove atlas-inc %{_includedir}/atlas-%{_arch}-z196
-	fi
 
 %endif
 
@@ -674,7 +645,7 @@ fi
 	if [ $1 -ge 0 ] ; then
 		/usr/sbin/alternatives --remove atlas-inc %{_includedir}/atlas-%{_arch}-power7
 	fi
-	
+
 	%post -n atlas-ppc8 -p /sbin/ldconfig
 
 	%postun -n atlas-ppc8 -p /sbin/ldconfig
@@ -767,61 +738,45 @@ fi
 
 %ifarch %{ix86}
 
-#%files corei1
-#%doc doc/README.dist
-#%dir %{_libdir}/atlas-corei1
-#%{_libdir}/atlas-corei1/*.so.*
-#%config(noreplace) /etc/ld.so.conf.d/atlas-%{_arch}-corei1.conf
-
-#%files corei1-devel
-#%doc doc
-#%{_libdir}/atlas-corei1/*.so
-#%{_includedir}/atlas-%{_arch}-corei1/
-#%{_includedir}/*.h
-#%ghost %{_includedir}/atlas
-
-#%files corei1-static
-#%{_libdir}/atlas-corei1/*.a
 %endif
 
 %ifarch s390 s390x
-%files z10
-%doc doc/README.dist
-%dir %{_libdir}/atlas-z10
-%{_libdir}/atlas-z10/*.so.*
-%config(noreplace) /etc/ld.so.conf.d/atlas-%{_arch}-z10.conf
 
-%files z10-devel
+
+%files z14
+%doc doc/README.dist
+%dir %{_libdir}/atlas-z14
+%{_libdir}/atlas-z14/*.so.*
+%config(noreplace) /etc/ld.so.conf.d/atlas-%{_arch}-z14.conf
+
+%files z14-devel
 %doc doc
-%{_libdir}/atlas-z10/*.so
-%{_includedir}/atlas-%{_arch}-z10/
+%{_libdir}/atlas-z14/*.so
+%{_includedir}/atlas-%{_arch}-z14/
 %{_includedir}/*.h
 %ghost %{_includedir}/atlas
 
-%files z10-static
-%{_libdir}/atlas-z10/*.a
-
-%files z196
-%doc doc/README.dist
-%dir %{_libdir}/atlas-z196
-%{_libdir}/atlas-z196/*.so.*
-%config(noreplace) /etc/ld.so.conf.d/atlas-%{_arch}-z196.conf
-
-%files z196-devel
-%doc doc
-%{_libdir}/atlas-z196/*.so
-%{_includedir}/atlas-%{_arch}-z196/
-%{_includedir}/*.h
-%ghost %{_includedir}/atlas
-
-%files z196-static
-%{_libdir}/atlas-z196/*.a
+%files z14-static
+%{_libdir}/atlas-z14/*.a
 
 %endif
+
 #enable_native_atlas if
 %endif
 
 %changelog
+* Tue Jun 2 2020 Jakub Martisko <jamartis@redhat.com> - 3.10.3-8
+* Update the s390 subpackages:
+- The base pakcage is now optimized to z13
+- New subpackage is introduced: z14
+- All remaining subpackages for s390 are being deprecated
+- Clean up of the spec file 
+- Some commented out subpackages were removed form the spec
+- These subpackages were not built/shipped -> no change from the users point of view
+Resolves: #1782560
+Resolves: #1780286
+Resolves: #1782561
+
 * Mon Jun 10 2019 Jakub Martisko <jamartis@redhat.com> - 3.10.3-7
 * Fix covscan related issues (getri function)
 Related: #1602445
