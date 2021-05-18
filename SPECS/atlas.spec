@@ -5,7 +5,7 @@ Version:        3.10.3
 %if "%{?enable_native_atlas}" != "0"
 %define dist .native
 %endif
-Release:        8%{?dist}
+Release:        9%{?dist}
 Summary:        Automatically Tuned Linear Algebra Software
 
 Group:          System Environment/Libraries
@@ -765,9 +765,9 @@ fi
 %endif
 
 %changelog
-* Tue Dec 15 2020 Owen Taylor <otaylor@redhat.comf> - 3.10.3-8
-* At build time, read from /usr/%{_lib}/liblapack_pic.a
-Resolves: #1907583
+* Fri Dec 18 2020 Jakub Martisko <jamartis@redhat.com> - 3.10.3-9
+- change the path to the liblapack build-time rquirement
+- Resolves: #1907582
 
 * Tue Jun 2 2020 Jakub Martisko <jamartis@redhat.com> - 3.10.3-8
 * Update the s390 subpackages:
